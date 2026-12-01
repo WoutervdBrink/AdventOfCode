@@ -4,13 +4,14 @@ namespace Knevelina\AdventOfCode;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Exception\GuzzleException;
 use Knevelina\AdventOfCode\Traits\PutsFiles;
 
 class PuzzleInputRetriever
 {
     use PutsFiles;
 
-    public static function retrievePuzzleInput(int $year, int $day)
+    public static function retrievePuzzleInput(int $year, int $day): void
     {
         if (self::putFileCallback(self::getPuzzleInputPath($year, $day), fn () => self::getPuzzleInput($year, $day))) {
             printf("Retrieved input for %04d day %02d\n", $year, $day);
@@ -23,7 +24,7 @@ class PuzzleInputRetriever
     }
 
     /**
-     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @throws GuzzleException
      */
     private static function getPuzzleInput(int $year, int $day): string
     {
