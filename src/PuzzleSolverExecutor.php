@@ -3,7 +3,6 @@
 namespace Knevelina\AdventOfCode;
 
 use Knevelina\AdventOfCode\Contracts\PuzzleSolver;
-use Knevelina\AdventOfCode\Contracts\PuzzleVisualizer;
 use RuntimeException;
 
 class PuzzleSolverExecutor
@@ -39,24 +38,5 @@ class PuzzleSolverExecutor
         }
 
         return $result;
-    }
-
-    public static function visualize(int $year, int $day): void
-    {
-        $input = InputLoader::getInput($year, $day);
-
-        $class = sprintf('Knevelina\\AdventOfCode\\Visuals\\Year%04d\\Day%02d', $year, $day);
-
-        if (! class_exists($class)) {
-            echo $class;
-            throw new RuntimeException(sprintf('No visualization exists for day %d!', $day));
-        }
-
-        /** @var PuzzleVisualizer $solver */
-        $solver = new $class;
-
-        $path = sprintf('%s/../visuals/year%04d_day%02d', __DIR__, $year, $day);
-
-        $solver->visualize($input, $path);
     }
 }

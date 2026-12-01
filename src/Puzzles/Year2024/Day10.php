@@ -8,7 +8,6 @@ use Ds\Stack;
 use Knevelina\AdventOfCode\CombinedPuzzleOutput;
 use Knevelina\AdventOfCode\Contracts\CombinedPuzzleSolver;
 use Knevelina\AdventOfCode\Data\Structures\Graph\Graph;
-use Knevelina\AdventOfCode\Data\Structures\Graph\GraphIO;
 use Knevelina\AdventOfCode\Data\Structures\Graph\Vertex;
 use Knevelina\AdventOfCode\Data\Structures\Grid\Grid;
 use Knevelina\AdventOfCode\Data\Structures\Point;
@@ -58,8 +57,6 @@ class Day10 extends CombinedPuzzleSolver
                 }
             }
         }
-
-        GraphIO::writeDot(__DIR__.'/../../../visuals/2024day10.dot', $graph);
 
         return $zeroVertices;
     }
