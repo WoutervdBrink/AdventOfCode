@@ -19,16 +19,8 @@ class Day02 implements PuzzleSolver
     public function part2(string $input): int
     {
         $input = self::parseInput($input);
-        usort($input, function ($a, $b) {
-            if ($a === 0) {
-                $a = 6;
-            }
-            if ($b === 0) {
-                $b = 6;
-            }
-
-            return $b <=> $a;
-        });
+        // Sort by clockwise distance from starting position, descending
+        usort($input, fn ($a, $b) => (($b + 5) % 6) <=> (($a + 5) % 6));
 
         return self::calculateDistance($input);
     }
