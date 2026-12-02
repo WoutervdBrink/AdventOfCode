@@ -19,7 +19,7 @@ class InputManipulator
             $manipulator = fn (string $line): string => trim($line);
         }
 
-        $lines = array_map(fn (string $line) => $manipulator($line), explode($delimiter, $input));
+        $lines = array_map(fn (string $line) => $manipulator($line), $delimiter === '' ? str_split($input) : explode($delimiter, $input));
 
         return $filterEmpty ? $lines :
             array_filter($lines, fn ($line) => strlen($line));
