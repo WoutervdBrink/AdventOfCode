@@ -14,6 +14,7 @@ class Day03Test extends PuzzleSolverTestCase
     public static function getExamples(): array
     {
         return [
+            // Part 1
             [1, 1, 1],
             [2, 1, 1],
             [3, 1, 1],
@@ -24,11 +25,26 @@ class Day03Test extends PuzzleSolverTestCase
             [8, 1, 2],
             [9, 1, 5],
             [10, 1, 30],
+
+            // Part 2
+            [1, 2, 1],
+            [11, 2, 1],
+            [12, 2, 1],
+            [13, 2, 1],
+            [14, 2, 6],
+            [15, 2, 6],
+            [16, 2, 5],
+            [17, 2, 196],
         ];
     }
 
     public function getSolutionForPart1(): int
     {
         return 415;
+    }
+
+    public function getSolutionForPart2(): int
+    {
+        return 2553;
     }
 }

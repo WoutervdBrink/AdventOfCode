@@ -18,8 +18,7 @@ class Day03 implements PuzzleSolver
         return Grid::fromInput($input, Tile::from(...));
     }
 
-    #[Override]
-    public function part1(string $input): int
+    private static function solve(string $input, bool $includedY): int
     {
         $grid = self::parseInput($input);
 
@@ -35,32 +34,54 @@ class Day03 implements PuzzleSolver
             $y = $tree->getY();
 
             for (
-                $size = 1;
-                ($x + $size < $grid->getWidth()) && ($y + $size < $grid->getHeight());
-                $size++
+                $dX = 1;
+                $x + $dX < $grid->getWidth();
+                $dX++
             ) {
                 /*
                  * Candidate square structure:
+                 *                 /-- $dX --\
                  *
-                 *                  $size
-                 *       $x,$y --------------- $x+$size,$y
-                 *       | NW                         NE |
-                 * $size |                               | $size
-                 *       | SW                         SE |
-                 *       $x,$y+$size --- $x+$size,$y+$size
+                 *       $x,$y ----------                               } $dY
+                 *       | NW            ---------- $x+$dX,$y+$dY
+                 *       |                                   NE |
+                 *      |                                       | $dX
+                 *      | SW                                   |
+                 *      $x-$dY,$y+$dX --                    SE |
+                 *                      -- $x+$dX-$dY,$y+$dX+$dY
                  *                  $size
                  */
 
-                if (
-                    // NW (implied)
-                    // NE
-                    $grid->getValue($x + $size, $y) === Tile::Tree &&
-                    // SE
-                    $grid->getValue($x + $size, $y + $size) === Tile::Tree &&
-                    // SW
-                    $grid->getValue($x, $y + $size) === Tile::Tree
-                ) {
-                    $squares->add(new Square($x, $y, $size));
+                if ($includedY) {
+                    for (
+                        $dY = 0;
+                        ($y + $dY < $grid->getHeight());
+                        $dY++
+                    ) {
+                        if (
+                            // NW (implied)
+                            // NE
+                            $grid->getValue($x + $dX, $y + $dY) === Tile::Tree &&
+                            // SE
+                            $grid->getValue($x + $dX - $dY, $y + $dX + $dY) === Tile::Tree &&
+                            // SW
+                            $grid->getValue($x - $dY, $y + $dX) === Tile::Tree
+                        ) {
+                            $squares->add(new Square($x, $y, $dX, $dY));
+                        }
+                    }
+                } else {
+                    if (
+                        // NW (implied)
+                        // NE
+                        $grid->getValue($x + $dX, $y) === Tile::Tree &&
+                        // SE
+                        $grid->getValue($x + $dX, $y + $dX) === Tile::Tree &&
+                        // SW
+                        $grid->getValue($x, $y + $dX) === Tile::Tree
+                    ) {
+                        $squares->add(new Square($x, $y, $dX, 0));
+                    }
                 }
             }
         }
@@ -69,16 +90,14 @@ class Day03 implements PuzzleSolver
     }
 
     #[Override]
+    public function part1(string $input): int
+    {
+        return self::solve($input, false);
+    }
+
+    #[Override]
     public function part2(string $input): int
     {
-        // Prediction: rectangles as well :-)
-        $grid = self::parseInput($input);
-
-        /** @var Collection<Entry> $trees */
-        $trees = collect($grid->getEntries())
-            ->filter(fn (Entry $entry) => $entry->getValue() === Tile::Tree);
-
-        // TODO
-        return 0;
+        return self::solve($input, true);
     }
 }

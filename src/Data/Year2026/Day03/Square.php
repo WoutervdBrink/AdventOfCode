@@ -7,6 +7,7 @@ readonly class Square
     public function __construct(
         public int $x,
         public int $Y,
-        public int $size,
+        public int $dX,
+        public int $dY,
     ) {}
 }
