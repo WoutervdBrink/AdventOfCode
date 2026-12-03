@@ -2,102 +2,97 @@
 
 namespace Knevelina\AdventOfCode\Puzzles\Year2026;
 
-use Ds\Set;
-use Illuminate\Support\Collection;
-use Knevelina\AdventOfCode\Contracts\PuzzleSolver;
-use Knevelina\AdventOfCode\Data\Structures\Grid\Entry;
-use Knevelina\AdventOfCode\Data\Structures\Grid\Grid;
-use Knevelina\AdventOfCode\Data\Year2026\Day03\Square;
+use InvalidArgumentException;
+use Knevelina\AdventOfCode\CombinedPuzzleOutput;
+use Knevelina\AdventOfCode\Contracts\CombinedPuzzleSolver;
 use Knevelina\AdventOfCode\Data\Year2026\Day03\Tile;
-use Override;
 
-class Day03 implements PuzzleSolver
+use function array_map;
+use function count;
+use function explode;
+use function str_split;
+
+class Day03 extends CombinedPuzzleSolver
 {
-    private static function parseInput(string $input): Grid
+    public function solve(string $input): CombinedPuzzleOutput
     {
-        return Grid::fromInput($input, Tile::from(...));
-    }
+        /** @var array<int, array<int, Tile>> $grid grid[y][x] */
+        $grid = [];
 
-    private static function solve(string $input, bool $includedY): int
-    {
-        $grid = self::parseInput($input);
+        $input = explode("\n", $input);
+        /** @var ?int $gridWidth */
+        $gridWidth = null;
 
-        /** @var Collection<Entry> $trees */
-        $trees = collect($grid->getEntries())
-            ->filter(fn (Entry $entry) => $entry->getValue() === Tile::Tree);
+        foreach ($input as $line) {
+            $line = str_split($line);
 
-        /** @var Set<Square> $squares */
-        $squares = new Set;
+            if (count($line) === 0) {
+                continue;
+            }
 
-        foreach ($trees as $tree) {
-            $x = $tree->getX();
-            $y = $tree->getY();
+            if ($gridWidth === null) {
+                $gridWidth = count($line);
+            } elseif (count($line) !== $gridWidth) {
+                throw new InvalidArgumentException('Line of unexpected width '.count($line).' found; width was determined to be '.$gridWidth);
+            }
 
-            for (
-                $dX = 1;
-                $x + $dX < $grid->getWidth();
-                $dX++
-            ) {
-                /*
-                 * Candidate square structure:
-                 *                 /-- $dX --\
-                 *
-                 *       $x,$y ----------                               } $dY
-                 *       | NW            ---------- $x+$dX,$y+$dY
-                 *       |                                   NE |
-                 *      |                                       | $dX
-                 *      | SW                                   |
-                 *      $x-$dY,$y+$dX --                    SE |
-                 *                      -- $x+$dX-$dY,$y+$dX+$dY
-                 *                  $size
-                 */
+            $grid[] = array_map(Tile::from(...), $line);
+        }
 
-                if ($includedY) {
-                    for (
-                        $dY = 0;
-                        ($y + $dY < $grid->getHeight());
-                        $dY++
-                    ) {
-                        if (
-                            // NW (implied)
-                            // NE
-                            $grid->getValue($x + $dX, $y + $dY) === Tile::Tree &&
-                            // SE
-                            $grid->getValue($x + $dX - $dY, $y + $dX + $dY) === Tile::Tree &&
-                            // SW
-                            $grid->getValue($x - $dY, $y + $dX) === Tile::Tree
-                        ) {
-                            $squares->add(new Square($x, $y, $dX, $dY));
-                        }
-                    }
-                } else {
-                    if (
-                        // NW (implied)
-                        // NE
-                        $grid->getValue($x + $dX, $y) === Tile::Tree &&
-                        // SE
-                        $grid->getValue($x + $dX, $y + $dX) === Tile::Tree &&
-                        // SW
-                        $grid->getValue($x, $y + $dX) === Tile::Tree
-                    ) {
-                        $squares->add(new Square($x, $y, $dX, 0));
+        $gridHeight = count($grid);
+
+        /** @var array<object{x: int, y: int}> $trees */
+        $trees = [];
+        for ($y = 0; $y < $gridHeight; $y++) {
+            for ($x = 0; $x < $gridWidth; $x++) {
+                if ($grid[$y][$x] === Tile::Tree) {
+                    $trees[] = (object) compact('x', 'y');
+                }
+            }
+        }
+
+        $part1 = 0;
+        $part2 = 0;
+
+        for ($i = 0; $i < count($trees); $i++) {
+            for ($j = $i + 1; $j < count($trees); $j++) {
+                $tree1 = $trees[$i];
+                $tree2 = $trees[$j];
+
+                $dX = $tree2->x - $tree1->x;
+                $dY = $tree2->y - $tree1->y;
+
+                $sw = (object) ['x' => $tree1->x - $dY, 'y' => $tree1->y + $dX];
+                $se = (object) ['x' => $tree2->x - $dY, 'y' => $tree2->y + $dX];
+
+                if (
+                    $sw->x < 0 || $sw->x >= $gridWidth || $se->x < 0 || $se->x >= $gridHeight
+                    ||
+                    $sw->y < 0 || $sw->y >= $gridHeight || $se->y < 0 || $se->y >= $gridWidth
+                ) {
+                    continue;
+                }
+
+                if (
+                    // Northwest and northeast are tree1 and tree2
+                    // Southwest
+                    $grid[$sw->y][$sw->x] === Tile::Tree &&
+                    // Southeast
+                    $grid[$se->y][$se->x] === Tile::Tree
+                ) {
+                    $part2++;
+
+                    // Only count right angles for part 1
+                    if ($dX === 0 || $dY === 0) {
+                        $part1++;
                     }
                 }
             }
         }
 
-        return $squares->count();
-    }
-
-    #[Override]
-    public function part1(string $input): int
-    {
-        return self::solve($input, false);
-    }
-
-    #[Override]
-    public function part2(string $input): int
-    {
-        return self::solve($input, true);
+        return CombinedPuzzleOutput::of(
+            (int) ceil($part1 / 2),
+            (int) ceil($part2 / 2),
+        );
     }
 }
