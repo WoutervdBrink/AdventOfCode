@@ -2,73 +2,61 @@
 
 namespace Knevelina\AdventOfCode\Puzzles\Year2026;
 
-use InvalidArgumentException;
 use Knevelina\AdventOfCode\CombinedPuzzleOutput;
 use Knevelina\AdventOfCode\Contracts\CombinedPuzzleSolver;
-use Knevelina\AdventOfCode\Data\Year2026\Day03\Tile;
 
-use function array_map;
 use function count;
 use function explode;
-use function str_split;
 
 class Day03 extends CombinedPuzzleSolver
 {
     public function solve(string $input): CombinedPuzzleOutput
     {
-        /** @var array<int, array<int, Tile>> $grid grid[y][x] */
-        $grid = [];
+        /** @var array<int, string> $grid */
+        $grid = explode("\n", $input);
+        $gridHeight = count($grid);
+        $gridWidth = strlen($grid[0] ?? '');
+        $trees = [];
 
-        $input = explode("\n", $input);
-        /** @var ?int $gridWidth */
-        $gridWidth = null;
+        foreach ($grid as $y => $line) {
+            if (trim($line) === '') {
+                $gridHeight--;
 
-        foreach ($input as $line) {
-            $line = str_split($line);
-
-            if (count($line) === 0) {
                 continue;
             }
 
-            if ($gridWidth === null) {
-                $gridWidth = count($line);
-            } elseif (count($line) !== $gridWidth) {
-                throw new InvalidArgumentException('Line of unexpected width '.count($line).' found; width was determined to be '.$gridWidth);
-            }
+            $offset = 0;
 
-            $grid[] = array_map(Tile::from(...), $line);
-        }
-
-        $gridHeight = count($grid);
-
-        /** @var array<object{x: int, y: int}> $trees */
-        $trees = [];
-        for ($y = 0; $y < $gridHeight; $y++) {
-            for ($x = 0; $x < $gridWidth; $x++) {
-                if ($grid[$y][$x] === Tile::Tree) {
-                    $trees[] = (object) compact('x', 'y');
-                }
+            while (($x = strpos($line, '#', $offset)) !== false) {
+                $trees[] = [$x, $y];
+                $offset = $x + 1;
             }
         }
 
         $part1 = 0;
         $part2 = 0;
 
-        for ($i = 0; $i < count($trees); $i++) {
-            for ($j = $i + 1; $j < count($trees); $j++) {
-                $tree1 = $trees[$i];
-                $tree2 = $trees[$j];
+        $count = count($trees);
 
-                $dX = $tree2->x - $tree1->x;
-                $dY = $tree2->y - $tree1->y;
+        for ($i = 0; $i < $count; $i++) {
+            [$x1, $y1] = $trees[$i];
 
-                $sw = (object) ['x' => $tree1->x - $dY, 'y' => $tree1->y + $dX];
-                $se = (object) ['x' => $tree2->x - $dY, 'y' => $tree2->y + $dX];
+            for ($j = $i + 1; $j < $count; $j++) {
+                [$x2, $y2] = $trees[$j];
+
+                $dX = $x2 - $x1;
+                $dY = $y2 - $y1;
+
+                $swX = $x1 - $dY;
+                $swY = $y1 + $dX;
+
+                $seX = $x2 - $dY;
+                $seY = $y2 + $dX;
 
                 if (
-                    $sw->x < 0 || $sw->x >= $gridWidth || $se->x < 0 || $se->x >= $gridHeight
+                    $swX < 0 || $swX >= $gridWidth || $seX < 0 || $seX >= $gridWidth
                     ||
-                    $sw->y < 0 || $sw->y >= $gridHeight || $se->y < 0 || $se->y >= $gridWidth
+                    $swY < 0 || $swY >= $gridHeight || $seY < 0 || $seY >= $gridHeight
                 ) {
                     continue;
                 }
@@ -76,9 +64,9 @@ class Day03 extends CombinedPuzzleSolver
                 if (
                     // Northwest and northeast are tree1 and tree2
                     // Southwest
-                    $grid[$sw->y][$sw->x] === Tile::Tree &&
+                    $grid[$swY][$swX] === '#' &&
                     // Southeast
-                    $grid[$se->y][$se->x] === Tile::Tree
+                    $grid[$seY][$seX] === '#'
                 ) {
                     $part2++;
 
