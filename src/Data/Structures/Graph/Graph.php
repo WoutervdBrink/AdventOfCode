@@ -3,6 +3,8 @@
 namespace Knevelina\AdventOfCode\Data\Structures\Graph;
 
 use Ds\Map;
+use Ds\PriorityQueue;
+use Ds\Queue;
 use Ds\Set;
 use IteratorAggregate;
 use Override;
@@ -36,6 +38,22 @@ class Graph implements IteratorAggregate
     private Map $pathCache;
 
     /**
+     * @var Map<Vertex<T>, Map<Vertex<T>, int>> Cache for Dijkstra calculations.
+     *
+     * The first key is the source vector; the second key is the target vector. The value is the distance from source
+     * to target.
+     */
+    private Map $dijkstraCache;
+
+    /**
+     * @var Map<Vertex<T>, Map<Vertex<T>, int>> Cache for BFS distance calculations.
+     *
+     * The first key is the source vector; the second key is the target vector. The value is the distance from source
+     * to target.
+     */
+    private Map $bfsCache;
+
+    /**
      * @var int The label to be used when automatically generating one.
      */
     private int $nextLabel;
@@ -50,6 +68,8 @@ class Graph implements IteratorAggregate
         $this->edges = new Map;
 
         $this->pathCache = new Map;
+        $this->dijkstraCache = new Map;
+        $this->bfsCache = new Map;
 
         $this->nextLabel = 0;
     }
@@ -57,6 +77,8 @@ class Graph implements IteratorAggregate
     private function invalidateCaches(): void
     {
         $this->pathCache->clear();
+        $this->dijkstraCache->clear();
+        $this->bfsCache->clear();
     }
 
     /**
@@ -215,6 +237,91 @@ class Graph implements IteratorAggregate
         $cache = $this->pathCache->get($to);
 
         return $this->countPathsDfs($from, $to, $cache);
+    }
+
+    /**
+     * Calculate the distance between two vertices using Dijkstra.
+     *
+     * Assumes that they are actually connected. Otherwise <code>PHP_INT_MAX</code> is returned.
+     *
+     * @param  Vertex<T>  $from
+     * @param  Vertex<T>  $to
+     */
+    public function dijkstra(Vertex $from, Vertex $to): int
+    {
+        if ($this->dijkstraCache->hasKey($from) && $this->dijkstraCache->get($from)->hasKey($to)) {
+            return $this->dijkstraCache->get($from)->get($to);
+        }
+
+        /** @var PriorityQueue<array{0: int, 1: Vertex<T> }> $queue */
+        $queue = new PriorityQueue;
+        /** @var Map<Vertex<T>, int> $distance */
+        $distance = new Map;
+        $distance->put($from, 0);
+        $queue->push([0, $from], 0);
+
+        while (! $queue->isEmpty()) {
+            /** @var int $d */
+            /** @var Vertex $u */
+            [$d, $u] = $queue->pop();
+
+            if ($d > $distance->get($u, PHP_INT_MAX)) {
+                continue;
+            }
+
+            foreach ($this->edges->get($u, new Map) as $edge) {
+                $v = $edge->to;
+                $weight = $edge->weight;
+
+                if ($distance->get($v, PHP_INT_MAX) > $d + $weight) {
+                    $distance->put($v, $d + $weight);
+                    $queue->push([$d + $weight, $v], -($d + $weight));
+                }
+            }
+        }
+
+        $this->dijkstraCache->put($from, $distance);
+
+        return $distance->get($to);
+    }
+
+    /**
+     * Calculate the shortest distances in an unweighted graph.
+     *
+     * @return Map<Vertex<T>, int>
+     */
+    public function bfs(Vertex $from, Vertex $to): int
+    {
+        if ($this->bfsCache->hasKey($from) && $this->bfsCache->get($from)->hasKey($to)) {
+            return $this->bfsCache->get($from)->get($to);
+        }
+
+        /** @var Queue<Vertex<T>> $queue */
+        $queue = new Queue;
+
+        /** @var Map<Vertex<T>, int> $distance */
+        $distance = new Map;
+
+        $distance->put($from, 0);
+        $queue->push($from);
+
+        while (! $queue->isEmpty()) {
+            $u = $queue->pop();
+            $d = $distance->get($u);
+
+            foreach ($this->edges->get($u, []) as $edge) {
+                $v = $edge->to;
+
+                if (! $distance->hasKey($v)) {
+                    $distance->put($v, $d + 1);
+                    $queue->push($v);
+                }
+            }
+        }
+
+        $this->bfsCache->put($from, $distance);
+
+        return $distance->get($to);
     }
 
     /**
