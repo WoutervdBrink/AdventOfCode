@@ -15,7 +15,16 @@ class Day07Test extends PuzzleSolverTestCase
     {
         return [
             [1, 1, '10185,13797'],
-            [2, 2, 'asdf,asdf'],
         ];
+    }
+
+    public function getSolutionForPart1(): string
+    {
+        return '16570,19483';
+    }
+
+    public function getSolutionForPart2(): string
+    {
+        return '19764,17662';
     }
 }

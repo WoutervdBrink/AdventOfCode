@@ -9,7 +9,6 @@ use Knevelina\AdventOfCode\Contracts\PuzzleSolver;
 use Knevelina\AdventOfCode\Data\Year2026\Day07\Constraint;
 use Knevelina\AdventOfCode\Data\Year2026\Day07\ConstraintType;
 use Knevelina\AdventOfCode\Data\Year2026\Day07\Location;
-use LogicException;
 use Override;
 
 class Day07 implements PuzzleSolver
@@ -79,26 +78,6 @@ class Day07 implements PuzzleSolver
         }
 
         return $locations;
-    }
-
-    /**
-     * @param  array<string, Location>  $locations
-     */
-    private static function printLocations(array $locations): void
-    {
-        foreach ($locations as $id => $location) {
-            echo 'Location '.$id;
-            if ($location->isFound()) {
-                echo ' is at '.$location->x.', '.$location->y;
-            }
-            echo PHP_EOL;
-            foreach ($location->constraints as $constraint) {
-                echo '- is '.match ($constraint->type) {
-                    ConstraintType::From => $constraint->dx.', '.$constraint->dy.' from '.$constraint->targets,
-                    ConstraintType::Between => 'between '.$constraint->targets[0].' and '.$constraint->targets[1],
-                }.PHP_EOL;
-            }
-        }
     }
 
     #[Override]
@@ -200,7 +179,7 @@ class Day07 implements PuzzleSolver
         unset($key);
 
         foreach ($locations as $id => $location) {
-            $row = array_fill(0, $size + 2, 0);
+            $row = [];
 
             if ($location->isFound()) {
                 $row[$locationColumnIndex[$id]] = 1;
@@ -211,7 +190,7 @@ class Day07 implements PuzzleSolver
             }
 
             foreach ($location->constraints as $constraint) {
-                $row = array_fill(0, $size + 2, 0);
+                $row = [];
 
                 if ($constraint->type === ConstraintType::From) {
                     /*
@@ -221,15 +200,10 @@ class Day07 implements PuzzleSolver
                     /** @var string $target */
                     $target = $constraint->targets;
 
-                    // Sneaky...
-                    //                    if (isset($locationColumnIndex[$target])) {
-                    $row[$locationColumnIndex[$id]] += 1;
-                    $row[$locationColumnIndex[$target]] += -1;
+                    $row[$locationColumnIndex[$id]] = ($row[$locationColumnIndex[$id]] ?? 0) + 1;
+                    $row[$locationColumnIndex[$target]] = ($row[$locationColumnIndex[$target]] ?? 0) - 1;
                     $row[$size] = $constraint->dx;
                     $row[$size + 1] = $constraint->dy;
-
-                    $matrix[] = $row;
-                    //                    }
                 } else {
                     /*
                      * A is between B and C ==> 2A = B + C <=> 2A - B - C = 0
@@ -239,37 +213,19 @@ class Day07 implements PuzzleSolver
                     /** @var string $targetB */
                     [$targetA, $targetB] = $constraint->targets;
 
-                    //                    if (isset($locationColumnIndex[$targetA]) && isset($locationColumnIndex[$targetB])) {
-                    $row[$locationColumnIndex[$id]] += 2;
-                    $row[$locationColumnIndex[$targetA]] += -1;
-                    $row[$locationColumnIndex[$targetB]] += -1;
+                    $row[$locationColumnIndex[$id]] = ($row[$locationColumnIndex[$id]] ?? 0) + 2;
+                    $row[$locationColumnIndex[$targetA]] = ($row[$locationColumnIndex[$targetA]] ?? 0) - 1;
+                    $row[$locationColumnIndex[$targetB]] = ($row[$locationColumnIndex[$targetB]] ?? 0) - 1;
 
-                    $matrix[] = $row;
-                    //                    }
                 }
+
+                $matrix[] = $row;
             }
         }
 
-        //        foreach ($matrix as $row) {
-        //            foreach ($row as $cell) {
-        //                printf('%8d', $cell);
-        //            }
-        //            echo PHP_EOL;
-        //        }
-        //        echo PHP_EOL;
-
-        //        $matrix = [
-        //            [0, 0, 2,  6, 12],
-        //            [1, 1, 0, 10, 20],
-        //            [2, 2, 0, 20, 40],
-        //        ];
-        //        $size = 3;
-
         // Gauss Jordan algo
-
         $pivotRow = 0;
         $rows = count($matrix);
-        $cols = $size + 2;
 
         for ($col = 0; $col < $size; $col++) {
             if ($pivotRow === $rows) {
@@ -279,12 +235,12 @@ class Day07 implements PuzzleSolver
             // Find suitable pivot
             $pivot = null;
             for ($row = $pivotRow; $row < $rows; $row++) {
-                if ($pivot === null || abs($matrix[$pivot][$col]) < abs($matrix[$row][$col])) {
+                if ($pivot === null || abs($matrix[$pivot][$col] ?? 0) < abs($matrix[$row][$col] ?? 0)) {
                     $pivot = $row;
                 }
             }
 
-            if (abs($matrix[$pivot][$col]) < 1e-9) {
+            if (abs($matrix[$pivot][$col] ?? 0) < 1e-9) {
                 continue;
             }
 
@@ -294,10 +250,15 @@ class Day07 implements PuzzleSolver
             $matrix[$pivotRow] = $temp;
 
             // Normalize pivot row
-            $divisor = $matrix[$pivotRow][$col];
+            $divisor = $matrix[$pivotRow][$col] ?? 0;
             if ($divisor !== 1) {
-                for ($j = 0; $j < $cols; $j++) {
-                    $matrix[$pivotRow][$j] /= $divisor;
+                foreach ($matrix[$pivotRow] as $j => $cell) {
+                    $value = $cell / $divisor;
+                    if (abs($value) < 1e-9) {
+                        unset($matrix[$pivotRow][$j]);
+                    } else {
+                        $matrix[$pivotRow][$j] = $value;
+                    }
                 }
             }
 
@@ -307,11 +268,16 @@ class Day07 implements PuzzleSolver
                     continue;
                 }
 
-                $factor = $matrix[$row][$col];
+                $factor = $matrix[$row][$col] ?? 0;
 
                 if ($factor !== 0) {
-                    for ($j = 0; $j < $cols; $j++) {
-                        $matrix[$row][$j] -= $factor * $matrix[$pivotRow][$j];
+                    foreach ($matrix[$pivotRow] as $j => $cell) {
+                        $value = ($matrix[$row][$j] ?? 0) - $factor * $cell;
+                        if (abs($value) < 1e-9) {
+                            unset($matrix[$row][$j]);
+                        } else {
+                            $matrix[$row][$j] = $value;
+                        }
                     }
                 }
             }
@@ -319,35 +285,16 @@ class Day07 implements PuzzleSolver
             $pivotRow++;
         }
 
-        //        foreach ($matrix as $row) {
-        //            foreach ($row as $cell) {
-        //                printf('%16.9f', $cell);
-        //            }
-        //            echo PHP_EOL;
-        //        }
-        //        echo PHP_EOL;
-
         // Find X
         foreach ($matrix as $row) {
-            $foundZeroes = 0;
-            $foundOnes = 0;
-            $foundOnesAt = 0;
-            for ($col = 0; $col < $size; $col++) {
-                $cell = $row[$col];
-                if (abs($cell) < 1e-9) {
-                    $foundZeroes++;
-                } elseif (abs($cell - 1) < 1e-9) {
-                    $foundOnes++;
-                    $foundOnesAt = $col;
-                }
-            }
-            if ($foundZeroes + $foundOnes === $size && $foundOnes === 1) {
-                if ($foundOnesAt === $locationColumnIndex['X']) {
-                    return $row[$size].','.$row[$size + 1];
-                }
+            $coefficients = $row;
+            unset($coefficients[$size], $coefficients[$size + 1]);
+
+            if (count($coefficients) === 1 && isset($coefficients[$locationColumnIndex['X']])) {
+                return ($row[$size] ?? 0).','.($row[$size + 1] ?? 0);
             }
         }
 
-        throw new LogicException('Uh oh!');
+        return 'Not found';
     }
 }
