@@ -20,6 +20,19 @@ abstract class PuzzleSolverTestCase extends TestCase
 
     private PuzzleSolver $solver;
 
+    /**
+     * Get the solutions to examples.
+     *
+     * Every element of this array consists of three elements:
+     *
+     * <ul>
+     *     <li>The number of the example file, e.g. <code>3</code> corresponds to <code>example3.txt</code>;</li>
+     *     <li>The part of the puzzle being solved (<code>1</code> or <code>2</code>);</li>
+     *     <li>The solution to that part, given that example's input.</li>
+     * </ul>
+     *
+     * @return array<array{0: int<1,max>, 1: int, 2: string|int|float}>
+     */
     abstract public static function getExamples(): array;
 
     /**
