@@ -22,4 +22,9 @@ class Day06Test extends PuzzleSolverTestCase
     {
         return 538;
     }
+
+    public function getSolutionForPart2(): string
+    {
+        return '41,52';
+    }
 }

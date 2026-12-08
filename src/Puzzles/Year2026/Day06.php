@@ -7,17 +7,21 @@ use Ds\Set;
 use Knevelina\AdventOfCode\Contracts\PuzzleSolver;
 use Knevelina\AdventOfCode\Data\Structures\Graph\Graph;
 use Knevelina\AdventOfCode\Data\Structures\Graph\Vertex;
+use LogicException;
 use Override;
 
 class Day06 implements PuzzleSolver
 {
+    /**
+     * @return Graph<int>
+     */
     private static function parseInput(string $input): Graph
     {
         $graph = new Graph;
 
         $input = explode("\n", $input);
 
-        /** @var Map<int, Vertex> $vertices */
+        /** @var Map<int, Vertex<int>> $vertices */
         $vertices = new Map;
 
         /** @var array<int, array{0: int, 1: array<int>}> $connections */
@@ -108,8 +112,123 @@ class Day06 implements PuzzleSolver
     }
 
     #[Override]
-    public function part2(string $input): int
+    public function part2(string $input): string
     {
-        return 0;
+        $graph = self::parseInput($input);
+
+        /** @var Set<Vertex<int>> $placed */
+        $placed = new Set;
+
+        $size = (int) ($graph->getVertices()
+                |> count(...)
+                |> sqrt(...));
+
+        /** @var array<int, array<int, ?Vertex<int>>> $grid */
+        $grid = array_fill(0, $size, []);
+        for ($i = 0; $i < $size; $i++) {
+            $grid[$i] = array_fill(0, $size, null);
+        }
+
+        $firstCorner = array_find($graph->getVertices(), fn (Vertex $vertex): bool => $vertex->getIncidenceFrom() === 2);
+        if ($firstCorner === null) {
+            throw new LogicException('Cannot find first corner');
+        }
+        $placed->add($firstCorner);
+        $grid[0][0] = $firstCorner;
+
+        $firstEdge = array_first($firstCorner->getNeighbors());
+        if ($firstEdge === null) {
+            throw new LogicException('Cannot find first edge');
+        }
+        $placed->add($firstEdge);
+        $grid[0][1] = $firstEdge;
+
+        for ($x = 2; $x < $size; $x++) {
+            $previous = $grid[0][$x - 1];
+            $neighbors = $previous->getNeighbors();
+            $nextPiece = array_find($neighbors, fn (Vertex $neighbor): bool => $neighbor->getIncidenceFrom() !== 4 && ! $placed->contains($neighbor));
+            if ($nextPiece === null) {
+                throw new LogicException('At x='.$x.': cannot find next piece');
+            }
+            $placed->add($nextPiece);
+            $grid[0][$x] = $nextPiece;
+        }
+
+        for ($y = 1; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                $topNeighbor = $grid[$y - 1][$x];
+                $options = $topNeighbor->getNeighbors();
+                $nextPiece = array_find($options, fn (Vertex $neighbor): bool => ! $placed->contains($neighbor));
+                if ($nextPiece === null) {
+                    throw new LogicException('At x='.$x.', y='.$y.': cannot find next piece');
+                }
+                $placed->add($nextPiece);
+                $grid[$y][$x] = $nextPiece;
+            }
+        }
+
+        $pos = [
+            1 => ['x' => null, 'y' => null],
+            2 => ['x' => null, 'y' => null],
+            2026 => ['x' => null, 'y' => null],
+        ];
+
+        for ($y = 0; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                foreach ([1, 2, 2026] as $id) {
+                    if ($grid[$y][$x]->value === $id) {
+                        $pos[$id] = ['x' => $x, 'y' => $y];
+                    }
+                }
+            }
+        }
+
+        // Actual positions:
+        // 1 is at (47,30)
+        // 2 is at (29,59)
+        // 3 is at (56,35) (not relevant)
+
+        foreach ([false, true] as $swapAxes) {
+            foreach ([false, true] as $flipX) {
+                foreach ([false, true] as $flipY) {
+                    $x1 = $pos[1]['x'];
+                    $y1 = $pos[1]['y'];
+
+                    $x2 = $pos[2]['x'];
+                    $y2 = $pos[2]['y'];
+
+                    $x2026 = $pos[2026]['x'];
+                    $y2026 = $pos[2026]['y'];
+
+                    if ($swapAxes) {
+                        [$x1, $y1, $x2, $y2] = [$y1, $x1, $y2, $x2];
+                        [$x2026, $y2026] = [$y2026, $x2026];
+                    }
+
+                    if ($flipX) {
+                        [$x1, $x2] = [-$x1, -$x2];
+                        $x2026 = -$x2026;
+                    }
+
+                    if ($flipY) {
+                        [$y1, $y2] = [-$y1, -$y2];
+                        $y2026 = -$y2026;
+                    }
+
+                    if (($x1 - $x2 === 47 - 29) && ($y1 - $y2 === 30 - 59)) {
+                        // Found the correct orientation!
+                        $offsetX = 47 - $x1; // 47 = offsetX + x1
+                        $offsetY = 30 - $y1; // 30 = offsetY + y1
+
+                        $x2026 += $offsetX;
+                        $y2026 += $offsetY;
+
+                        return $x2026.','.$y2026;
+                    }
+                }
+            }
+        }
+
+        return '';
     }
 }
