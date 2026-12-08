@@ -13,9 +13,9 @@ use Override;
 class Day06 implements PuzzleSolver
 {
     /**
-     * @return Graph<int>
+     * @return array<array<int, Vertex>>
      */
-    private static function parseInput(string $input): Graph
+    private static function parseInput(string $input): array
     {
         $graph = new Graph;
 
@@ -53,68 +53,6 @@ class Day06 implements PuzzleSolver
                 $graph->addEdge($vertices->get($target), $vertex);
             }
         }
-
-        return $graph;
-    }
-
-    #[Override]
-    public function part1(string $input): int
-    {
-        $graph = self::parseInput($input);
-
-        /** @var Set<Vertex<int>> $minVertices */
-        $minVertices = new Set;
-        $minLength = PHP_INT_MAX;
-
-        /** @var Set<Vertex<int>> $maxVertices */
-        $maxVertices = new Set;
-        $maxLength = 0;
-
-        foreach ($graph->getVertices() as $vertex) {
-            $incidence = $vertex->getIncidenceFrom();
-
-            if ($incidence > $maxLength) {
-                $maxLength = $incidence;
-                $maxVertices->clear();
-            }
-
-            if ($incidence === $maxLength) {
-                $maxVertices->add($vertex);
-            }
-
-            if ($incidence < $minLength) {
-                $minLength = $incidence;
-                $minVertices->clear();
-            }
-
-            if ($incidence === $minLength) {
-                $minVertices->add($vertex);
-            }
-        }
-
-        foreach ($maxVertices as $vertex) {
-            /** @var ?int $dist */
-            $dist = null;
-
-            foreach ($minVertices as $corner) {
-                $cornerDist = $graph->bfs($vertex, $corner);
-                if ($dist === null) {
-                    $dist = $cornerDist;
-                } elseif ($dist !== $cornerDist) {
-                    continue 2;
-                }
-            }
-
-            return $vertex->value;
-        }
-
-        return 0;
-    }
-
-    #[Override]
-    public function part2(string $input): string
-    {
-        $graph = self::parseInput($input);
 
         /** @var Set<Vertex<int>> $placed */
         $placed = new Set;
@@ -166,6 +104,23 @@ class Day06 implements PuzzleSolver
                 $grid[$y][$x] = $nextPiece;
             }
         }
+
+        return $grid;
+    }
+
+    #[Override]
+    public function part1(string $input): int
+    {
+        $grid = self::parseInput($input);
+
+        return $grid[count($grid) / 2][count($grid) / 2]->value;
+    }
+
+    #[Override]
+    public function part2(string $input): string
+    {
+        $grid = self::parseInput($input);
+        $size = count($grid);
 
         $pos = [
             1 => ['x' => null, 'y' => null],
@@ -229,6 +184,6 @@ class Day06 implements PuzzleSolver
             }
         }
 
-        return '';
+        throw new LogicException('Solution to part 2 could not be found');
     }
 }
