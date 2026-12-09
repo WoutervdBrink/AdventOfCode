@@ -15,11 +15,17 @@ class Day08Test extends PuzzleSolverTestCase
     {
         return [
             [1, 1, 'dceacbed'],
+            [1, 2, 'edebcaac'],
         ];
     }
 
     public function getSolutionForPart1(): string
     {
         return 'hfdwnrcnqcdwnqhf';
+    }
+
+    public function getSolutionForPart2(): string
+    {
+        return 'rchfddcqnrchfnwd';
     }
 }
